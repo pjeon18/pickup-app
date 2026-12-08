@@ -10,6 +10,12 @@ const { PGlite } = await import(require.resolve('@electric-sql/pglite'))
 const db = new PGlite()
 await db.exec(fs.readFileSync(process.argv[2], 'utf8'))
 await db.exec(`create publication supabase_realtime;`).catch(() => {})
+// match the real project: no table or function access is handed out by default
+await db.exec(`create role service_role nologin;`).catch(() => {})
+await db.exec(`alter default privileges in schema public revoke all on tables from anon, authenticated;
+  alter default privileges in schema public revoke all on sequences from anon, authenticated;
+  alter default privileges in schema public revoke execute on functions from anon, authenticated;
+  alter default privileges revoke execute on functions from public;`)
 const sql = fs.readFileSync(path.join(here, '..', 'pickup.sql'), 'utf8')
 await db.exec(sql); await db.exec(sql)
 console.log('pickup.sql applied twice')

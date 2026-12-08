@@ -383,7 +383,8 @@ button { cursor: pointer; }
 
 /* ---------- real app: the phone is the screen ---------- */
 @media (max-width: 760px) {
-  html, body, #root { height: 100dvh; }
+  html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  #root { height: var(--vvh, 100dvh); }
   .sb { height: max(14px, env(safe-area-inset-top)); padding: 0; }
   .sb > *, .sb i { display: none !important; }
   .banner { top: calc(env(safe-area-inset-top) + 8px); }
