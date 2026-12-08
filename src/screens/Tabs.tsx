@@ -112,7 +112,7 @@ function Home() {
               <span style={{ position: 'relative' }}>{d}</span>
               {isToday
                 ? <span style={{ position: 'relative', width: 38, height: 38 }}>
-                    <Ring size={38} stroke={2.5} value={ranToday || past[key] ? 1 : mine ? 0.35 : 0} track="#E4E4E7" />
+                    <Ring size={38} stroke={2.5} value={ranToday || past[key] ? 1 : mine ? 0.35 : 0} color={sel ? '#fff' : undefined} track={sel ? 'rgba(255,255,255,.28)' : '#E4E4E7'} />
                     <b style={{ position: 'absolute', inset: 0, border: 0 }}>{n}</b>
                   </span>
                 : <b className={fut ? 'fut' : past[key] ? 'run' : ''}>{n}</b>}
@@ -131,8 +131,10 @@ function Home() {
               <CarsOut />
             </motion.div>}
       </AnimatePresence>
-      <div style={{ padding: '10px 4px 0' }}><span className="lbl">{day ? `${longDay(day).split(',')[0]}'s chat` : 'Group chat'}</span></div>
-      <ChatThread group={g.id} day={day} />
+      <section className="chat-block">
+        <h2>{day ? `${longDay(day).split(',')[0]}'s chat` : 'Group chat'}</h2>
+        <ChatThread group={g.id} day={day} />
+      </section>
       <div ref={end} />
     </>
   )
@@ -369,10 +371,12 @@ function Stats() {
   const g = groups.find(x => x.id === group)
   const zero: Stat = { miles: 0, stops: 0, trips: 0, late: 0, lateMin: 0, rides: 0 }
   const people = [...(g?.members ?? []), 'me'].map(id => ({ id, name: id === 'me' ? name : person(id).name, initial: id === 'me' ? (name[0] ?? 'Y').toUpperCase() : person(id).initial, s: stats[id] ?? zero }))
-  const ranked = [...people].sort((a, b) => b.s[key] - a.s[key])
+  const sorted = [...people].sort((a, b) => b.s[key] - a.s[key])
+  // before anyone has a number, you stand in the middle rather than wherever the member list put you
+  const ranked = sorted.every(p => p.s[key] === 0) ? [...sorted.filter(p => p.id === 'me'), ...sorted.filter(p => p.id !== 'me')] : sorted
   const top = ranked[0]?.s[key] || 1
   const unit = SORTS[board].find(s => s[0] === key)![2]
-  const podium = [ranked[1], ranked[0], ranked[2]].filter(Boolean)
+  const podium = [1, 0, 2].map(i => ({ rank: i + 1, p: ranked[i] as typeof ranked[number] | undefined }))
   const me = stats.me ?? zero
   const rides = me.rides
   const pick = (b: Board) => { setBoard(b); setKey(SORTS[b][0][0]) }
@@ -397,15 +401,17 @@ function Stats() {
           </div>
           <LayoutGroup>
             <div className="podium">
-              {podium.map(p => {
-                const rank = ranked.indexOf(p) + 1
+              {podium.map(({ rank, p }) => {
+                const bar = <motion.span className="pbar" initial={false} animate={{ height: rank === 1 ? 64 : rank === 2 ? 44 : 30 }} transition={spring.nav} />
+                // fewer than three people: the place is still there, just not taken yet
+                if (!p) return <div key={'open' + rank} className={'pod open r' + rank} aria-label={`${ordinal(rank)} place is open`}><span className="pav"><i>{rank}</i></span>{bar}</div>
                 return (
                   <motion.div key={p.id} layout transition={spring.nav} className={'pod r' + rank}>
                     <span className={'pav' + (p.id === 'me' ? ' me' : '')}>{p.initial}<i>{rank}</i></span>
                     <span className="pname">{p.id === 'me' ? 'You' : p.name}</span>
                     <span className="pnum tnum"><Roll text={String(p.s[key])} /></span>
                     <span className="punit">{unit}</span>
-                    <motion.span className="pbar" initial={false} animate={{ height: rank === 1 ? 64 : rank === 2 ? 44 : 30 }} transition={spring.nav} />
+                    {bar}
                   </motion.div>
                 )
               })}
@@ -451,8 +457,8 @@ function You() {
   const [draft, setDraft] = useState(name)
   const g = groups.find(x => x.id === group)
   const Row = ({ k, v, on, flip }: { k: string; v?: string; on?: boolean; flip?: () => void }) => (
-    <Press className="between" style={{ width: '100%', padding: '14px 0', borderBottom: '1px solid var(--line)', textAlign: 'left', gap: 12 }} onClick={flip}>
-      <span style={{ fontSize: 16, fontWeight: 500, flex: 'none' }}>{k}</span>
+    <Press className="between set-row" style={{ width: '100%', padding: '14px 0', textAlign: 'left', gap: 14 }} onClick={flip}>
+      <span style={{ fontSize: 16, fontWeight: 500, lineHeight: 1.3, minWidth: 0, flex: v !== undefined ? 'none' : 1 }}>{k}</span>
       {v !== undefined ? <span className="lbl" style={{ fontWeight: 400, textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v}</span>
         : <span style={{ width: 50, height: 30, borderRadius: 99, background: on ? 'var(--a)' : '#E4E4E7', position: 'relative', transition: 'background .25s', flex: 'none' }}>
             <motion.i layout transition={spring.press} style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 24, height: 24, borderRadius: 12, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)', display: 'block' }} />

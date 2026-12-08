@@ -123,6 +123,24 @@ export default function App() {
     return () => clearInterval(id)
   }, [])
   const top = stack[stack.length - 1].tr
+  // the strip behind the iPhone's clock takes the colour of whatever screen is under it
+  const tab = useApp(s => s.tab)
+  useEffect(() => {
+    if (innerWidth > 760) return
+    const paint = () => {
+      let el = document.elementFromPoint(innerWidth / 2, 2) as HTMLElement | null, c = ''
+      for (; el && !c; el = el.parentElement) {
+        const cs = getComputedStyle(el)
+        if (cs.backgroundImage.includes('gradient')) c = '#4562FF'
+        else if (cs.backgroundColor && !/rgba\(.*, 0\)|transparent/.test(cs.backgroundColor)) c = cs.backgroundColor
+      }
+      if (!c) return
+      document.body.style.backgroundColor = c
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c)
+    }
+    const a = setTimeout(paint, 60), b = setTimeout(paint, 450)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [stack, tab])
   return (
     <MotionConfig reducedMotion="user">
       <div className="stage">
